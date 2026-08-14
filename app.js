@@ -585,3 +585,35 @@ function resetGame() {
 // 게임 상태 변수 선언 이후에 실행해야 함 (setStealth가 gameStarted를 참조)
 // 명시적으로 끈 적이 없으면 월루모드가 기본
 setStealth(localStorage.getItem("numball-stealth") !== "0");
+
+// ---------- 새 버전 감지 ----------
+// 배포 시 APP_VERSION, version.json, index.html의 ?v= 세 곳을 같이 올릴 것
+const APP_VERSION = 2;
+
+function reloadForUpdate() {
+  location.replace(location.pathname + "?u=" + Date.now());
+}
+
+function checkForUpdate() {
+  fetch("version.json?ts=" + Date.now(), { cache: "no-store" })
+    .then((r) => r.json())
+    .then((v) => {
+      if (v.version === APP_VERSION) return;
+      const idle = !peer && !screens.connect.classList.contains("hidden");
+      const alreadyTried = sessionStorage.getItem("numball-reloaded") === String(v.version);
+      if (idle && !alreadyTried) {
+        // 아직 게임 전이면 자동 새로고침 (버전당 1회만 시도해 무한 루프 방지)
+        sessionStorage.setItem("numball-reloaded", String(v.version));
+        reloadForUpdate();
+      } else {
+        el("update-notice").classList.remove("hidden");
+      }
+    })
+    .catch(() => {}); // 오프라인 등은 무시
+}
+
+el("btn-update").addEventListener("click", reloadForUpdate);
+setInterval(checkForUpdate, 5 * 60 * 1000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) checkForUpdate();
+});
