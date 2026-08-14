@@ -1,18 +1,22 @@
 const ROOM_PREFIX = "numball-";
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 헷갈리는 0/O, 1/I 제외
 
-// 공용 STUN/TURN 서버: 사내망·통신사망 등 NAT가 까다로운 환경에서도
-// P2P 직결이 안 되면 TURN 중계로 연결되도록 함
-const PEER_OPTS = {
-  config: {
-    iceServers: [
-      { urls: "stun:stun.l.google.com:19302" },
-      { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
-      { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
-      { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
-    ],
-  },
-};
+// TURN 중계 서버: P2P 직결이 막힌 네트워크(NAT/방화벽)에서 폴백으로 사용.
+// Metered 무료 계정에서 발급한 크리덴셜을 시작 시 받아옴.
+const TURN_API =
+  "https://dns05018.metered.live/api/v1/turn/credentials?apiKey=57ac38990142177dfe01dc9cb9534b68a2da";
+
+let iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+const iceReady = fetch(TURN_API)
+  .then((r) => r.json())
+  .then((list) => {
+    if (Array.isArray(list) && list.length) iceServers = list;
+  })
+  .catch(() => {}); // 크리덴셜 조회 실패 시 STUN만으로 진행
+
+function peerOpts() {
+  return { config: { iceServers } };
+}
 
 const el = (id) => document.getElementById(id);
 
@@ -299,7 +303,7 @@ el("btn-create").addEventListener("click", () => {
   el("btn-create").disabled = true;
   el("btn-join").disabled = true;
   el("connect-status").textContent = "방을 만드는 중...";
-  tryCreateHost(0);
+  iceReady.then(() => tryCreateHost(0));
 });
 
 function tryCreateHost(attempt) {
@@ -310,7 +314,7 @@ function tryCreateHost(attempt) {
     return;
   }
   const code = genCode();
-  const p = new Peer(ROOM_PREFIX + code, PEER_OPTS);
+  const p = new Peer(ROOM_PREFIX + code, peerOpts());
 
   p.on("open", () => {
     peer = p;
@@ -367,7 +371,11 @@ el("btn-join").addEventListener("click", () => {
   el("btn-create").disabled = true;
   el("connect-status").textContent = "연결하는 중...";
 
-  const p = new Peer(PEER_OPTS);
+  iceReady.then(() => joinRoom(code));
+});
+
+function joinRoom(code) {
+  const p = new Peer(peerOpts());
 
   p.on("open", () => {
     peer = p;
@@ -407,7 +415,7 @@ el("btn-join").addEventListener("click", () => {
     el("btn-join").disabled = false;
     el("btn-create").disabled = false;
   });
-});
+}
 
 // ---------- 연결 공통 처리 ----------
 function setupConnection() {
@@ -588,7 +596,7 @@ setStealth(localStorage.getItem("numball-stealth") !== "0");
 
 // ---------- 새 버전 감지 ----------
 // 배포 시 APP_VERSION, version.json(version/updated), index.html의 ?v= 를 같이 올릴 것
-const APP_VERSION = 3;
+const APP_VERSION = 4;
 
 function reloadForUpdate() {
   location.replace(location.pathname + "?u=" + Date.now());
