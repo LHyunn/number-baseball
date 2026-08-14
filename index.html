@@ -52,12 +52,18 @@
     <div id="turn-indicator" class="turn-indicator"></div>
     <div class="guess-area">
       <input id="guess-input" class="code-input" maxlength="4" placeholder="4자리 숫자" autocomplete="off" inputmode="numeric">
-      <button id="btn-guess">추측!</button>
+      <button id="btn-guess">계산</button>
     </div>
-    <table id="history">
-      <thead><tr><th>차례</th><th>숫자</th><th>결과</th></tr></thead>
-      <tbody id="history-body"></tbody>
-    </table>
+    <div class="xl-wrap">
+      <table id="history">
+        <thead>
+          <tr class="xl-letters"><th class="xl-corner"></th><th>A</th><th>B</th><th>C</th></tr>
+          <tr class="xl-header"><td class="xl-rownum">1</td><td>차례</td><td>숫자</td><td>결과</td></tr>
+        </thead>
+        <tbody id="history-body"></tbody>
+      </table>
+      <div class="xl-tabs"><span class="xl-tab">Sheet1</span><span class="xl-tab-add">+</span></div>
+    </div>
   </section>
 
   <section id="screen-end" class="screen hidden">

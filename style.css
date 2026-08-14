@@ -151,32 +151,88 @@ button:disabled {
 .guess-area .code-input { margin-bottom: 0; font-size: 18px; }
 .guess-area button { width: auto; padding: 12px 18px; white-space: nowrap; }
 
+/* 엑셀 위장용 히스토리 */
+.xl-wrap {
+  background: #ffffff;
+  border: 1px solid #9fa8b0;
+  font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+}
+
 table#history {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 13px;
+  color: #1f1f1f;
 }
 
 table#history th, table#history td {
-  padding: 8px 6px;
+  border: 1px solid #d4d4d4;
+  padding: 4px 8px;
   text-align: center;
-  border-bottom: 1px solid #2a2e3a;
+  font-weight: 400;
 }
 
-table#history th { color: #9096a6; font-weight: 600; }
+.xl-letters th {
+  background: #e9ebee;
+  color: #555;
+  font-size: 12px;
+  border-color: #c6c6c6;
+}
+
+.xl-corner, .xl-rownum {
+  background: #e9ebee;
+  color: #555;
+  width: 34px;
+  font-size: 12px;
+  border-color: #c6c6c6 !important;
+}
+
+#history tbody { counter-reset: xlrow 1; }
+#history tbody tr { counter-increment: xlrow; }
+#history tbody td.xl-rownum::before { content: counter(xlrow); }
+
+.xl-header td:not(.xl-rownum) { font-weight: 700; }
+
+.xl-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #e9ebee;
+  border-top: 1px solid #c6c6c6;
+  padding: 0 8px;
+  height: 24px;
+}
+
+.xl-tab {
+  background: #ffffff;
+  color: #217346;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 14px;
+  border-left: 1px solid #c6c6c6;
+  border-right: 1px solid #c6c6c6;
+  border-bottom: 2px solid #217346;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+}
+
+.xl-tab-add {
+  color: #555;
+  font-size: 14px;
+  padding: 0 8px;
+}
 
 .badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
   font-size: 12px;
-  font-weight: 700;
-  margin: 0 2px;
+  font-weight: 600;
+  margin: 0 3px;
 }
 
-.badge.strike { background: #2a5c3e; color: #7ee2a3; }
-.badge.ball { background: #4a4420; color: #e8d377; }
-.badge.out { background: #2a2e3a; color: #6b7180; }
+.badge.strike { color: #217346; }
+.badge.ball { color: #bf8f00; }
+.badge.out { color: #a6a6a6; }
 
 #screen-end h2 {
   text-align: center;

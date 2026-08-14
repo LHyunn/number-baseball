@@ -286,7 +286,7 @@ function addHistoryRow(who, number, strikes, balls) {
     `<span class="badge strike">${strikes}S</span>` +
     `<span class="badge ball">${balls}B</span>` +
     (strikes === 0 && balls === 0 ? `<span class="badge out">OUT</span>` : "");
-  row.innerHTML = `<td>${whoLabel}</td><td>${number}</td><td>${badges}</td>`;
+  row.innerHTML = `<td class="xl-rownum"></td><td>${whoLabel}</td><td>${number}</td><td>${badges}</td>`;
   el("history-body").prepend(row);
 }
 
