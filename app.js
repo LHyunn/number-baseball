@@ -1,6 +1,19 @@
 const ROOM_PREFIX = "numball-";
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 헷갈리는 0/O, 1/I 제외
 
+// 공용 STUN/TURN 서버: 사내망·통신사망 등 NAT가 까다로운 환경에서도
+// P2P 직결이 안 되면 TURN 중계로 연결되도록 함
+const PEER_OPTS = {
+  config: {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+      { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+      { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
+    ],
+  },
+};
+
 const el = (id) => document.getElementById(id);
 
 const screens = {
@@ -297,7 +310,7 @@ function tryCreateHost(attempt) {
     return;
   }
   const code = genCode();
-  const p = new Peer(ROOM_PREFIX + code);
+  const p = new Peer(ROOM_PREFIX + code, PEER_OPTS);
 
   p.on("open", () => {
     peer = p;
@@ -354,7 +367,7 @@ el("btn-join").addEventListener("click", () => {
   el("btn-create").disabled = true;
   el("connect-status").textContent = "연결하는 중...";
 
-  const p = new Peer();
+  const p = new Peer(PEER_OPTS);
 
   p.on("open", () => {
     peer = p;
@@ -362,7 +375,20 @@ el("btn-join").addEventListener("click", () => {
     const c = p.connect(ROOM_PREFIX + code, { reliable: true });
     conn = c;
     setupConnection();
+    // P2P 연결이 일정 시간 내에 안 되면 실패로 안내 (NAT/방화벽 문제 등)
+    const connectTimeout = setTimeout(() => {
+      if (!c.open) {
+        el("connect-status").textContent =
+          "연결에 실패했습니다. 새로고침 후 다시 시도해주세요. (네트워크 환경에 따라 연결이 어려울 수 있어요)";
+        p.destroy();
+        peer = null;
+        conn = null;
+        el("btn-join").disabled = false;
+        el("btn-create").disabled = false;
+      }
+    }, 20000);
     conn.on("open", () => {
+      clearTimeout(connectTimeout);
       // 방장이 보내는 config를 받은 뒤에 숫자 정하기 화면으로 넘어감
       el("connect-status").textContent = "연결되었습니다!";
     });
@@ -386,6 +412,10 @@ el("btn-join").addEventListener("click", () => {
 // ---------- 연결 공통 처리 ----------
 function setupConnection() {
   conn.on("data", handleData);
+  conn.on("error", (err) => {
+    console.error("connection error:", err);
+    el("connect-status").textContent = "연결 오류가 발생했습니다. 새로고침 후 다시 시도해주세요.";
+  });
   conn.on("close", () => {
     alert("상대방과의 연결이 끊어졌습니다. 새로고침 후 다시 시도해주세요.");
   });
