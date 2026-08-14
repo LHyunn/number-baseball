@@ -18,21 +18,9 @@ body {
 }
 
 header h1 {
-  position: relative;
   text-align: center;
   margin: 0 0 24px;
   font-size: 28px;
-}
-
-header h1 .disguise {
-  /* absolute라 공간을 차지하지 않음 → "계산기"가 정중앙 유지 */
-  position: absolute;
-  font-size: 8px;
-  font-weight: 400;
-  color: #6b7180;
-  margin-left: 4px;
-  bottom: 6px;
-  white-space: nowrap;
 }
 
 .hidden { display: none; }
