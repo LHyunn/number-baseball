@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>숫자야구 온라인</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>⚾ 숫자야구</h1>
+  </header>
+
+  <section id="screen-connect" class="screen">
+    <div class="card">
+      <h2>방 만들기</h2>
+      <p class="hint">방을 만들고 코드를 친구에게 알려주세요.</p>
+      <label class="hint" for="digit-select">자릿수 (방장이 정하면 친구에게 자동 적용)</label>
+      <select id="digit-select">
+        <option value="3">3자리</option>
+        <option value="4" selected>4자리</option>
+        <option value="5">5자리</option>
+        <option value="6">6자리</option>
+      </select>
+      <button id="btn-create">방 만들기</button>
+      <div id="create-result" class="hidden">
+        <p class="hint">친구에게 이 코드를 알려주세요</p>
+        <div id="room-code" class="code"></div>
+      </div>
+    </div>
+    <div class="divider">또는</div>
+    <div class="card">
+      <h2>입장하기</h2>
+      <p class="hint">친구에게 받은 코드를 입력하세요.</p>
+      <input id="join-code" class="code-input" maxlength="4" placeholder="코드 4자리" autocomplete="off">
+      <button id="btn-join">입장하기</button>
+    </div>
+    <p id="connect-status" class="status"></p>
+  </section>
+
+  <section id="screen-secret" class="screen hidden">
+    <h2>내 숫자 정하기</h2>
+    <p class="hint" id="secret-hint">0~9 중 서로 다른 숫자 4개를 정하세요. (예: 1938)</p>
+    <input id="secret-input" class="code-input" maxlength="4" placeholder="4자리 숫자" autocomplete="off" inputmode="numeric">
+    <button id="btn-ready">준비 완료</button>
+    <p id="secret-status" class="status"></p>
+  </section>
+
+  <section id="screen-game" class="screen hidden">
+    <div id="my-secret-display" class="my-secret"></div>
+    <div id="turn-indicator" class="turn-indicator"></div>
+    <div class="guess-area">
+      <input id="guess-input" class="code-input" maxlength="4" placeholder="4자리 숫자" autocomplete="off" inputmode="numeric">
+      <button id="btn-guess">추측!</button>
+    </div>
+    <table id="history">
+      <thead><tr><th>차례</th><th>숫자</th><th>결과</th></tr></thead>
+      <tbody id="history-body"></tbody>
+    </table>
+  </section>
+
+  <section id="screen-end" class="screen hidden">
+    <h2 id="end-message"></h2>
+    <p id="end-secrets" class="status"></p>
+    <button id="btn-rematch">다시하기</button>
+  </section>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
