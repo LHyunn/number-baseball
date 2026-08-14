@@ -1,19 +1,77 @@
 * { box-sizing: border-box; }
 
+/* 라이트 테마 (기본) */
+body {
+  --bg: #f3f4f6;
+  --panel: #ffffff;
+  --panel-border: #d9dce1;
+  --text: #1f2328;
+  --muted: #6b7280;
+  --btn-bg: #5b8def;
+  --btn-bg-hover: #4a7bdb;
+  --btn-text: #ffffff;
+  --btn-disabled-bg: #e5e7eb;
+  --btn-disabled-text: #9aa1ad;
+  --input-bg: #ffffff;
+  --input-border: #c9cdd4;
+  --accent: #3b6fd4;
+  --xl-bg: #ffffff;
+  --xl-grid: #d4d4d4;
+  --xl-head-bg: #e9ebee;
+  --xl-head-border: #c6c6c6;
+  --xl-head-text: #555555;
+  --xl-text: #1f1f1f;
+  --xl-green: #217346;
+  --xl-ball: #bf8f00;
+  --xl-out: #a6a6a6;
+  --xl-btnface: #e8eaed;
+  --xl-btnface-hover: #dcdfe4;
+  --xl-btnborder: #aeb3bb;
+}
+
+/* 다크 테마 */
+body[data-theme="dark"] {
+  --bg: #0f1117;
+  --panel: #1a1d27;
+  --panel-border: #2a2e3a;
+  --text: #e8e8ec;
+  --muted: #9096a6;
+  --btn-bg: #5b8def;
+  --btn-bg-hover: #4a7bdb;
+  --btn-text: #ffffff;
+  --btn-disabled-bg: #2a2e3a;
+  --btn-disabled-text: #6b7180;
+  --input-bg: #0f1117;
+  --input-border: #2a2e3a;
+  --accent: #5b8def;
+  --xl-bg: #212226;
+  --xl-grid: #3a3d44;
+  --xl-head-bg: #2b2e35;
+  --xl-head-border: #454952;
+  --xl-head-text: #b8bcc6;
+  --xl-text: #e8e8ec;
+  --xl-green: #4fbe8a;
+  --xl-ball: #d9b84a;
+  --xl-out: #7a7f8a;
+  --xl-btnface: #3a3d44;
+  --xl-btnface-hover: #454952;
+  --xl-btnborder: #555a64;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0f1117;
-  color: #e8e8ec;
+  background: var(--bg);
+  color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Pretendard, Roboto, sans-serif;
 }
 
 #app {
   width: 100%;
-  max-width: 420px;
+  max-width: 560px;
   padding: 24px;
 }
 
@@ -23,11 +81,45 @@ header h1 {
   font-size: 28px;
 }
 
+#btn-theme, #btn-stealth {
+  position: fixed;
+  top: 14px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 50%;
+  font-size: 16px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+#btn-theme { right: 14px; }
+#btn-stealth { right: 60px; }
+
+/* 월루모드: 게임 필수 요소 외 전부 숨김 */
+body.stealth h1,
+body.stealth .hint,
+body.stealth .divider { display: none; }
+
+body.stealth #btn-theme,
+body.stealth #btn-stealth { opacity: 0.4; }
+
+body.stealth #btn-theme:hover,
+body.stealth #btn-stealth:hover { opacity: 1; }
+
+body.stealth #screen-end h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
 .hidden { display: none; }
 
 .card {
-  background: #1a1d27;
-  border: 1px solid #2a2e3a;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
   border-radius: 12px;
   padding: 20px;
   margin-bottom: 16px;
@@ -36,14 +128,14 @@ header h1 {
 .card h2 { margin: 0 0 4px; font-size: 18px; }
 
 .hint {
-  color: #9096a6;
+  color: var(--muted);
   font-size: 13px;
   margin: 4px 0 14px;
 }
 
 .divider {
   text-align: center;
-  color: #6b7180;
+  color: var(--muted);
   font-size: 13px;
   margin: 12px 0;
 }
@@ -55,16 +147,16 @@ input.code-input {
   font-size: 20px;
   letter-spacing: 4px;
   text-align: center;
-  background: #0f1117;
-  border: 1px solid #2a2e3a;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
   border-radius: 8px;
-  color: #e8e8ec;
+  color: var(--text);
   margin-bottom: 10px;
 }
 
 input.code-input:focus {
   outline: none;
-  border-color: #5b8def;
+  border-color: var(--btn-bg);
 }
 
 select#digit-select {
@@ -72,24 +164,11 @@ select#digit-select {
   width: 100%;
   padding: 10px 14px;
   font-size: 15px;
-  background: #0f1117;
-  border: 1px solid #2a2e3a;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
   border-radius: 8px;
-  color: #e8e8ec;
+  color: var(--text);
   margin-bottom: 10px;
-}
-
-.my-secret {
-  text-align: center;
-  color: #9096a6;
-  font-size: 13px;
-  margin-bottom: 8px;
-  letter-spacing: 1px;
-}
-
-.my-secret b {
-  color: #7ee2a3;
-  letter-spacing: 3px;
 }
 
 button {
@@ -99,16 +178,16 @@ button {
   font-weight: 600;
   border: none;
   border-radius: 8px;
-  background: #5b8def;
-  color: #fff;
+  background: var(--btn-bg);
+  color: var(--btn-text);
   cursor: pointer;
 }
 
-button:hover { background: #4a7bdb; }
+button:hover { background: var(--btn-bg-hover); }
 
 button:disabled {
-  background: #2a2e3a;
-  color: #6b7180;
+  background: var(--btn-disabled-bg);
+  color: var(--btn-disabled-text);
   cursor: not-allowed;
 }
 
@@ -117,109 +196,143 @@ button:disabled {
   font-size: 32px;
   font-weight: 700;
   letter-spacing: 8px;
-  background: #0f1117;
-  border: 1px dashed #5b8def;
+  background: var(--input-bg);
+  border: 1px dashed var(--accent);
   border-radius: 8px;
   padding: 14px;
-  color: #5b8def;
+  color: var(--accent);
 }
 
 .status {
   text-align: center;
-  color: #9096a6;
+  color: var(--muted);
   font-size: 14px;
   min-height: 20px;
 }
 
-.turn-indicator {
-  text-align: center;
-  font-size: 16px;
-  font-weight: 600;
-  padding: 12px;
-  border-radius: 8px;
-  background: #1a1d27;
-  border: 1px solid #2a2e3a;
-  margin-bottom: 16px;
-}
-
-.guess-area {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.guess-area .code-input { margin-bottom: 0; font-size: 18px; }
-.guess-area button { width: auto; padding: 12px 18px; white-space: nowrap; }
-
-/* 엑셀 위장용 히스토리 */
+/* ===== 게임 화면: 엑셀 시트 위장 ===== */
 .xl-wrap {
-  background: #ffffff;
-  border: 1px solid #9fa8b0;
+  background: var(--xl-bg);
+  border: 1px solid var(--xl-head-border);
   font-family: "Segoe UI", "Malgun Gothic", sans-serif;
 }
 
-table#history {
+table#sheet {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
-  color: #1f1f1f;
+  color: var(--xl-text);
+  table-layout: fixed;
 }
 
-table#history th, table#history td {
-  border: 1px solid #d4d4d4;
+table#sheet th, table#sheet td {
+  border: 1px solid var(--xl-grid);
   padding: 4px 8px;
   text-align: center;
   font-weight: 400;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .xl-letters th {
-  background: #e9ebee;
-  color: #555;
+  background: var(--xl-head-bg);
+  color: var(--xl-head-text);
   font-size: 12px;
-  border-color: #c6c6c6;
+  border-color: var(--xl-head-border);
 }
 
 .xl-corner, .xl-rownum {
-  background: #e9ebee;
-  color: #555;
-  width: 34px;
+  background: var(--xl-head-bg);
+  color: var(--xl-head-text);
+  width: 30px;
   font-size: 12px;
-  border-color: #c6c6c6 !important;
+  border-color: var(--xl-head-border) !important;
 }
 
-#history tbody { counter-reset: xlrow 1; }
-#history tbody tr { counter-increment: xlrow; }
-#history tbody td.xl-rownum::before { content: counter(xlrow); }
+#history-body { counter-reset: xlrow 3; }
+#history-body tr { counter-increment: xlrow; }
+#history-body td.xl-rownum::before { content: counter(xlrow); }
 
+.xl-label { font-weight: 700; }
 .xl-header td:not(.xl-rownum) { font-weight: 700; }
+
+#my-secret-display {
+  color: var(--xl-green);
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+#turn-indicator { text-align: left; }
+
+.xl-input-cell { padding: 0 !important; }
+
+.xl-input-cell input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--xl-text);
+  font: inherit;
+  text-align: center;
+  letter-spacing: 3px;
+  padding: 4px 8px;
+  outline: none;
+}
+
+.xl-input-cell:focus-within {
+  outline: 2px solid var(--xl-green);
+  outline-offset: -2px;
+}
+
+.xl-btn-cell { padding: 2px !important; }
+
+#btn-guess {
+  width: 100%;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--xl-btnface);
+  color: var(--xl-text);
+  border: 1px solid var(--xl-btnborder);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+#btn-guess:hover { background: var(--xl-btnface-hover); }
+
+#btn-guess:disabled {
+  background: var(--xl-btnface);
+  color: var(--xl-out);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
 
 .xl-tabs {
   display: flex;
   align-items: center;
   gap: 2px;
-  background: #e9ebee;
-  border-top: 1px solid #c6c6c6;
+  background: var(--xl-head-bg);
+  border-top: 1px solid var(--xl-head-border);
   padding: 0 8px;
   height: 24px;
 }
 
 .xl-tab {
-  background: #ffffff;
-  color: #217346;
+  background: var(--xl-bg);
+  color: var(--xl-green);
   font-size: 11px;
   font-weight: 600;
   padding: 3px 14px;
-  border-left: 1px solid #c6c6c6;
-  border-right: 1px solid #c6c6c6;
-  border-bottom: 2px solid #217346;
+  border-left: 1px solid var(--xl-head-border);
+  border-right: 1px solid var(--xl-head-border);
+  border-bottom: 2px solid var(--xl-green);
   height: 100%;
-  box-sizing: border-box;
   display: flex;
   align-items: center;
 }
 
 .xl-tab-add {
-  color: #555;
+  color: var(--xl-head-text);
   font-size: 14px;
   padding: 0 8px;
 }
@@ -230,9 +343,9 @@ table#history th, table#history td {
   margin: 0 3px;
 }
 
-.badge.strike { color: #217346; }
-.badge.ball { color: #bf8f00; }
-.badge.out { color: #a6a6a6; }
+.badge.strike { color: var(--xl-green); }
+.badge.ball { color: var(--xl-ball); }
+.badge.out { color: var(--xl-out); }
 
 #screen-end h2 {
   text-align: center;

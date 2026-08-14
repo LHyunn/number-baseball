@@ -15,6 +15,34 @@ function showScreen(name) {
   screens[name].classList.remove("hidden");
 }
 
+// ---------- 테마 ----------
+function setTheme(theme) {
+  document.body.dataset.theme = theme;
+  el("btn-theme").textContent = theme === "dark" ? "☀️" : "🌙";
+  localStorage.setItem("numball-theme", theme);
+}
+
+setTheme(localStorage.getItem("numball-theme") === "dark" ? "dark" : "light");
+
+el("btn-theme").addEventListener("click", () => {
+  setTheme(document.body.dataset.theme === "dark" ? "light" : "dark");
+});
+
+// ---------- 월루모드 ----------
+function setStealth(on) {
+  document.body.classList.toggle("stealth", on);
+  document.title = on ? "월간집계.xlsx - Excel" : "숫자야구";
+  el("btn-stealth").textContent = on ? "📊" : "👔";
+  el("btn-stealth").title = on ? "월루모드 끄기" : "월루모드 켜기";
+  localStorage.setItem("numball-stealth", on ? "1" : "0");
+}
+
+setStealth(localStorage.getItem("numball-stealth") === "1");
+
+el("btn-stealth").addEventListener("click", () => {
+  setStealth(!document.body.classList.contains("stealth"));
+});
+
 let peer = null;
 let conn = null;
 let isHost = false;
@@ -27,6 +55,8 @@ let gameStarted = false;
 let gameOver = false;
 let myTurn = false;
 let lastIWon = null; // 다음 판 선공 결정용: 진 사람이 먼저 시작
+let roundStarter = null; // 이번 판에서 각 회차를 여는 쪽: "me" | "opponent"
+let roundCount = 0;
 
 function genCode() {
   let code = "";
@@ -241,7 +271,9 @@ function tryStartGame() {
     gameStarted = true;
     // 첫 판은 방장 선공, 이후에는 진 사람이 선공
     myTurn = lastIWon === null ? isHost : !lastIWon;
-    el("my-secret-display").innerHTML = `내 숫자: <b>${mySecret}</b>`;
+    roundStarter = myTurn ? "me" : "opponent";
+    roundCount = 0;
+    el("my-secret-display").textContent = mySecret;
     showScreen("game");
     updateTurnUI();
   }
@@ -280,14 +312,26 @@ function updateTurnUI() {
 }
 
 function addHistoryRow(who, number, strikes, balls) {
-  const row = document.createElement("tr");
-  const whoLabel = who === "me" ? "나" : "상대";
   const badges =
     `<span class="badge strike">${strikes}S</span>` +
     `<span class="badge ball">${balls}B</span>` +
     (strikes === 0 && balls === 0 ? `<span class="badge out">OUT</span>` : "");
-  row.innerHTML = `<td class="xl-rownum"></td><td>${whoLabel}</td><td>${number}</td><td>${badges}</td>`;
-  el("history-body").prepend(row);
+  // 회차를 여는 쪽의 추측이면 새 행, 아니면 마지막 행의 반대편 열 채우기
+  let row = el("history-body").lastElementChild;
+  if (who === roundStarter || !row) {
+    roundCount++;
+    row = document.createElement("tr");
+    row.innerHTML = `<td class="xl-rownum"></td><td>${roundCount}</td><td></td><td></td><td></td><td></td>`;
+    el("history-body").appendChild(row);
+  }
+  const cells = row.children;
+  if (who === "me") {
+    cells[2].textContent = number;
+    cells[3].innerHTML = badges;
+  } else {
+    cells[4].textContent = number;
+    cells[5].innerHTML = badges;
+  }
 }
 
 // ---------- 종료 / 재시작 ----------
@@ -328,5 +372,7 @@ function resetGame() {
   el("guess-input").value = "";
   el("history-body").innerHTML = "";
   el("end-secrets").textContent = "";
-  el("my-secret-display").innerHTML = "";
+  el("my-secret-display").textContent = "";
+  roundStarter = null;
+  roundCount = 0;
 }

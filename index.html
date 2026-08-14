@@ -3,13 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>계산기</title>
+<title>숫자야구</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
   <header>
-    <h1>계산기</h1>
+    <h1>숫자야구</h1>
+    <button id="btn-stealth" title="월루모드 켜기">👔</button>
+    <button id="btn-theme" title="테마 전환">🌙</button>
   </header>
 
   <section id="screen-connect" class="screen">
@@ -48,18 +50,31 @@
   </section>
 
   <section id="screen-game" class="screen hidden">
-    <div id="my-secret-display" class="my-secret"></div>
-    <div id="turn-indicator" class="turn-indicator"></div>
-    <div class="guess-area">
-      <input id="guess-input" class="code-input" maxlength="4" placeholder="4자리 숫자" autocomplete="off" inputmode="numeric">
-      <button id="btn-guess">계산</button>
-    </div>
     <div class="xl-wrap">
-      <table id="history">
+      <table id="sheet">
         <thead>
-          <tr class="xl-letters"><th class="xl-corner"></th><th>A</th><th>B</th><th>C</th></tr>
-          <tr class="xl-header"><td class="xl-rownum">1</td><td>차례</td><td>숫자</td><td>결과</td></tr>
+          <tr class="xl-letters"><th class="xl-corner"></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
         </thead>
+        <tbody>
+          <tr>
+            <td class="xl-rownum">1</td>
+            <td class="xl-label">내 숫자</td>
+            <td id="my-secret-display"></td>
+            <td class="xl-label">상태</td>
+            <td colspan="2" id="turn-indicator"></td>
+          </tr>
+          <tr>
+            <td class="xl-rownum">2</td>
+            <td class="xl-label">입력</td>
+            <td class="xl-input-cell"><input id="guess-input" maxlength="4" placeholder="" autocomplete="off" inputmode="numeric"></td>
+            <td class="xl-btn-cell"><button id="btn-guess">계산</button></td>
+            <td colspan="2"></td>
+          </tr>
+          <tr class="xl-header">
+            <td class="xl-rownum">3</td>
+            <td>회차</td><td>내 추측</td><td>결과</td><td>상대 추측</td><td>결과</td>
+          </tr>
+        </tbody>
         <tbody id="history-body"></tbody>
       </table>
       <div class="xl-tabs"><span class="xl-tab">Sheet1</span><span class="xl-tab-add">+</span></div>
