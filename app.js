@@ -13,6 +13,7 @@ const screens = {
 function showScreen(name) {
   Object.values(screens).forEach((s) => s.classList.add("hidden"));
   screens[name].classList.remove("hidden");
+  document.body.classList.toggle("in-sheet", name === "game");
 }
 
 // ---------- 테마 ----------
@@ -32,12 +33,17 @@ el("btn-theme").addEventListener("click", () => {
 function setStealth(on) {
   document.body.classList.toggle("stealth", on);
   document.title = on ? "월간집계.xlsx - Excel" : "숫자야구";
+  el("xl-filename").textContent = on ? "월간집계.xlsx - Excel" : "숫자야구.xlsx - Excel";
   el("btn-stealth").textContent = on ? "📊" : "👔";
   el("btn-stealth").title = on ? "월루모드 끄기" : "월루모드 켜기";
+  el("btn-guess").textContent = on ? "계산" : "추측!";
   localStorage.setItem("numball-stealth", on ? "1" : "0");
+  // 게임 중 토글하면 해당 모드 레이아웃으로 다시 구성
+  if (gameStarted && !gameOver && !screens.game.classList.contains("hidden")) {
+    setupGameScreen();
+    updateTurnUI();
+  }
 }
-
-setStealth(localStorage.getItem("numball-stealth") === "1");
 
 el("btn-stealth").addEventListener("click", () => {
   setStealth(!document.body.classList.contains("stealth"));
@@ -57,6 +63,10 @@ let myTurn = false;
 let lastIWon = null; // 다음 판 선공 결정용: 진 사람이 먼저 시작
 let roundStarter = null; // 이번 판에서 각 회차를 여는 쪽: "me" | "opponent"
 let roundCount = 0;
+let historyLog = []; // 리사이즈 시 시트를 다시 그리기 위한 기록
+let sheetRows = []; // 생성된 그리드의 데이터 행(tr) 목록
+let gameCol = 0; // 게임 데이터가 시작되는 열 인덱스 (0-based)
+const HISTORY_BASE = 3; // 게임 데이터 기준 히스토리 첫 행 (0:라벨, 1:입력, 2:헤더)
 
 function genCode() {
   let code = "";
@@ -79,6 +89,188 @@ function evaluate(secret, guess) {
   }
   return { strikes, balls };
 }
+
+// ---------- 가짜 엑셀 시트 생성 ----------
+function colLetter(n) {
+  let s = "";
+  n++;
+  while (n > 0) {
+    n--;
+    s = String.fromCharCode(65 + (n % 26)) + s;
+    n = Math.floor(n / 26);
+  }
+  return s;
+}
+
+function buildSheet() {
+  const CELL_W = 90, ROW_H = 25, ROWNUM_W = 32;
+  const stealth = document.body.classList.contains("stealth");
+  let totalCols, totalRows;
+  if (stealth) {
+    // 전체 화면 채우기: 오른쪽/아래 잘린 셀 = 진짜 엑셀 가장자리 느낌
+    const visibleCols = Math.max(7, Math.floor((window.innerWidth - ROWNUM_W) / CELL_W));
+    totalCols = visibleCols + 3;
+    totalRows = Math.ceil(window.innerHeight / ROW_H) + 2;
+  } else {
+    // 컴팩트 시트: 게임에 필요한 5열 x 3행만 (히스토리 행은 진행되며 추가)
+    totalCols = 5;
+    totalRows = 3;
+  }
+  gameCol = 0; // 게임 데이터는 A1(좌측 상단)부터
+  // 게임 5열의 너비: 텍스트가 생략되지 않게 (상태 메시지는 D:E 병합 셀에 표시)
+  const GAME_W = [80, 110, 90, 130, 130];
+
+  let html = '<tr class="xl-letters"><th class="xl-corner"></th>';
+  for (let c = 0; c < totalCols; c++) {
+    const w = c < GAME_W.length ? ` style="width:${GAME_W[c]}px"` : "";
+    html += `<th${w}>${colLetter(c)}</th>`;
+  }
+  html += "</tr>";
+  for (let r = 1; r <= totalRows; r++) {
+    html += `<tr><td class="xl-rownum">${r}</td>${"<td></td>".repeat(totalCols)}</tr>`;
+  }
+  // 입력창/버튼이 이전 그리드 안에 있으면 innerHTML 교체 때 파괴되므로 먼저 대피
+  const stash = el("sheet-stash");
+  stash.appendChild(el("guess-input"));
+  stash.appendChild(el("btn-guess"));
+
+  const grid = el("sheet-grid");
+  grid.innerHTML = html;
+  // 명시적 너비가 없으면 table-layout: fixed가 무시되어 내용에 따라 열이 흔들림
+  const tableW =
+    ROWNUM_W + GAME_W.reduce((a, b) => a + b, 0) + (totalCols - GAME_W.length) * CELL_W;
+  el("sheet").style.width = tableW + "px";
+  sheetRows = Array.from(grid.rows).slice(1);
+
+  const base = 1 + gameCol; // +1: 행 번호 칸
+  const r1 = sheetRows[0].cells;
+  r1[base].textContent = "내 숫자";
+  r1[base].className = "xl-label";
+  r1[base + 1].id = "my-secret-display";
+  r1[base + 2].textContent = "상태";
+  r1[base + 2].className = "xl-label";
+  const msg = r1[base + 3];
+  msg.id = "turn-indicator";
+  msg.colSpan = 2;
+  r1[base + 4].remove();
+
+  const r2 = sheetRows[1].cells;
+  r2[base].textContent = "입력";
+  r2[base].className = "xl-label";
+  r2[base + 1].className = "xl-input-cell";
+  r2[base + 1].appendChild(el("guess-input"));
+  r2[base + 2].className = "xl-btn-cell";
+  r2[base + 2].appendChild(el("btn-guess"));
+
+  const headers = ["회차", "내 추측", "결과", "상대 추측", "결과"];
+  const r3 = sheetRows[2].cells;
+  headers.forEach((h, i) => {
+    r3[base + i].textContent = h;
+    r3[base + i].className = "xl-header-cell";
+  });
+
+  el("xl-namebox").textContent = colLetter(gameCol + 1) + "2";
+
+  // 기록 다시 그리기 (리사이즈/재시작 대응)
+  roundCount = 0;
+  historyLog.forEach(fillHistoryCells);
+}
+
+function badgesHtml(strikes, balls) {
+  return (
+    `<span class="badge strike">${strikes}S</span>` +
+    `<span class="badge ball">${balls}B</span>` +
+    (strikes === 0 && balls === 0 ? `<span class="badge out">OUT</span>` : "")
+  );
+}
+
+// 두 레이아웃(일반/월루)에 같은 텍스트를 쓰기 위한 헬퍼
+function setSecretText(t) {
+  const cell = el("my-secret-display");
+  if (cell) cell.textContent = t;
+  el("my-secret-normal").textContent = t;
+}
+
+function setTurnText(t) {
+  const cell = el("turn-indicator");
+  if (cell) cell.textContent = t;
+  el("turn-indicator-normal").textContent = t;
+}
+
+function renderNormalHistory() {
+  const tbody = el("history-body");
+  tbody.innerHTML = "";
+  let rc = 0;
+  let row = null;
+  historyLog.forEach((e) => {
+    if (e.who === roundStarter || !row) {
+      rc++;
+      row = document.createElement("tr");
+      row.innerHTML = `<td>${rc}</td><td></td><td></td><td></td><td></td>`;
+      tbody.appendChild(row);
+    }
+    const c = row.children;
+    if (e.who === "me") {
+      c[1].textContent = e.number;
+      c[2].innerHTML = badgesHtml(e.strikes, e.balls);
+    } else {
+      c[3].textContent = e.number;
+      c[4].innerHTML = badgesHtml(e.strikes, e.balls);
+    }
+  });
+}
+
+// 현재 모드에 맞게 게임 화면 구성 (입력창/버튼 배치 포함)
+function setupGameScreen() {
+  if (document.body.classList.contains("stealth")) {
+    buildSheet();
+  } else {
+    el("guess-area").appendChild(el("guess-input"));
+    el("guess-area").appendChild(el("btn-guess"));
+    renderNormalHistory();
+  }
+  setSecretText(mySecret);
+}
+
+function fillHistoryCells(entry) {
+  const badges = badgesHtml(entry.strikes, entry.balls);
+  if (entry.who === roundStarter || roundCount === 0) roundCount++;
+  let row = sheetRows[HISTORY_BASE + roundCount - 1];
+  if (!row) {
+    row = document.createElement("tr");
+    const dataCols = sheetRows[1].cells.length - 1; // 입력 행 기준 (행 번호 칸 제외)
+    row.innerHTML = `<td class="xl-rownum">${sheetRows.length + 1}</td>${"<td></td>".repeat(dataCols)}`;
+    el("sheet-grid").appendChild(row);
+    sheetRows.push(row);
+  }
+  const c = row.cells;
+  const base = 1 + gameCol;
+  c[base].textContent = roundCount;
+  if (entry.who === "me") {
+    c[base + 1].textContent = entry.number;
+    c[base + 2].innerHTML = badges;
+  } else {
+    c[base + 3].textContent = entry.number;
+    c[base + 4].innerHTML = badges;
+  }
+}
+
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    // 전체 화면 엑셀(월루모드)일 때만 시트를 창 크기에 맞춰 다시 그림
+    if (
+      document.body.classList.contains("stealth") &&
+      gameStarted && !gameOver &&
+      !screens.game.classList.contains("hidden")
+    ) {
+      buildSheet();
+      setSecretText(mySecret);
+      updateTurnUI();
+    }
+  }, 150);
+});
 
 function applyDigits(n) {
   digits = n;
@@ -273,7 +465,7 @@ function tryStartGame() {
     myTurn = lastIWon === null ? isHost : !lastIWon;
     roundStarter = myTurn ? "me" : "opponent";
     roundCount = 0;
-    el("my-secret-display").textContent = mySecret;
+    setupGameScreen();
     showScreen("game");
     updateTurnUI();
   }
@@ -292,46 +484,30 @@ el("btn-guess").addEventListener("click", () => {
   if (!myTurn || gameOver) return;
   const value = el("guess-input").value;
   if (!isValidNumber(value)) {
-    el("turn-indicator").textContent = `서로 다른 숫자 ${digits}개를 입력해주세요.`;
+    setTurnText(`서로 다른 숫자 ${digits}개를 입력해주세요.`);
     return;
   }
   conn.send({ type: "guess", number: value });
   el("guess-input").value = "";
   myTurn = false;
   updateTurnUI();
-  el("turn-indicator").textContent = "결과를 기다리는 중...";
+  setTurnText("결과를 기다리는 중...");
 }, false);
 
 function updateTurnUI() {
   if (gameOver) return;
   el("guess-input").disabled = !myTurn;
   el("btn-guess").disabled = !myTurn;
-  el("turn-indicator").textContent = myTurn
-    ? "내 차례입니다! 숫자를 입력하세요."
-    : "상대방의 차례입니다...";
+  setTurnText(myTurn ? "내 차례입니다! 숫자를 입력하세요." : "상대방의 차례입니다...");
 }
 
 function addHistoryRow(who, number, strikes, balls) {
-  const badges =
-    `<span class="badge strike">${strikes}S</span>` +
-    `<span class="badge ball">${balls}B</span>` +
-    (strikes === 0 && balls === 0 ? `<span class="badge out">OUT</span>` : "");
-  // 회차를 여는 쪽의 추측이면 새 행, 아니면 마지막 행의 반대편 열 채우기
-  let row = el("history-body").lastElementChild;
-  if (who === roundStarter || !row) {
-    roundCount++;
-    row = document.createElement("tr");
-    row.innerHTML = `<td class="xl-rownum"></td><td>${roundCount}</td><td></td><td></td><td></td><td></td>`;
-    el("history-body").appendChild(row);
+  const entry = { who, number, strikes, balls };
+  historyLog.push(entry);
+  if (document.body.classList.contains("stealth") && sheetRows.length) {
+    fillHistoryCells(entry);
   }
-  const cells = row.children;
-  if (who === "me") {
-    cells[2].textContent = number;
-    cells[3].innerHTML = badges;
-  } else {
-    cells[4].textContent = number;
-    cells[5].innerHTML = badges;
-  }
+  renderNormalHistory();
 }
 
 // ---------- 종료 / 재시작 ----------
@@ -370,9 +546,12 @@ function resetGame() {
   el("btn-ready").disabled = false;
   el("secret-status").textContent = "";
   el("guess-input").value = "";
-  el("history-body").innerHTML = "";
   el("end-secrets").textContent = "";
-  el("my-secret-display").textContent = "";
   roundStarter = null;
   roundCount = 0;
+  historyLog = [];
 }
+
+// 게임 상태 변수 선언 이후에 실행해야 함 (setStealth가 gameStarted를 참조)
+// 명시적으로 끈 적이 없으면 월루모드가 기본
+setStealth(localStorage.getItem("numball-stealth") !== "0");
