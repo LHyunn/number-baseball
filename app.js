@@ -587,8 +587,8 @@ function resetGame() {
 setStealth(localStorage.getItem("numball-stealth") !== "0");
 
 // ---------- 새 버전 감지 ----------
-// 배포 시 APP_VERSION, version.json, index.html의 ?v= 세 곳을 같이 올릴 것
-const APP_VERSION = 2;
+// 배포 시 APP_VERSION, version.json(version/updated), index.html의 ?v= 를 같이 올릴 것
+const APP_VERSION = 3;
 
 function reloadForUpdate() {
   location.replace(location.pathname + "?u=" + Date.now());
@@ -598,6 +598,7 @@ function checkForUpdate() {
   fetch("version.json?ts=" + Date.now(), { cache: "no-store" })
     .then((r) => r.json())
     .then((v) => {
+      if (v.updated) el("build-info").textContent = "마지막 업데이트: " + v.updated;
       if (v.version === APP_VERSION) return;
       const idle = !peer && !screens.connect.classList.contains("hidden");
       const alreadyTried = sessionStorage.getItem("numball-reloaded") === String(v.version);
@@ -613,6 +614,7 @@ function checkForUpdate() {
 }
 
 el("btn-update").addEventListener("click", reloadForUpdate);
+checkForUpdate();
 setInterval(checkForUpdate, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) checkForUpdate();
